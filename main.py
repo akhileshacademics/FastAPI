@@ -1,13 +1,51 @@
 from fastapi import FastAPI, HTTPException,Path, Query
+from fastapi.responses import JSONResponse
 import json
+from pydantic import BaseModel,EmailStr,AnyUrl,Field,computed_field
+from typing import List,Dict,Optional,Annotated,Literal
 
 app = FastAPI()
+
+class patient(BaseModel):
+    
+    id : Annotated[str,Field(..., description='id of the patient',examples=['P001'])]
+    name:  Annotated[str, Field(..., description='name opf the patient', example= 'Akhil')]
+    city : Annotated[str, Field(..., description='city where the patient stays')]
+    age : Annotated[int, Field(..., gt=0,lt=90,description='age of the patient')]
+    gender : Annotated[Literal['male','female','others'],Field(...,description='gender of the patient')]
+    height : Annotated[float, Field(...,gt=0,description='height of the patient in cms')]
+    weight : Annotated[float, Field(...,gt=0,description='weight of the patient in kgs')]
+    
+    @computed_field
+    @property
+    def bmi (self)->float:
+        bmi= round(self.weight/(self.height**2),2)
+        return bmi
+    
+    @computed_field
+    @property
+    def verdict (self)->str:
+        if self.bmi < 18.5:
+            return 'underweight'
+        elif self.bmi <25:
+            return " normal"
+        
+        elif self.bmi <30:
+            return 'need care'
+        else :
+            return 'obese'
+             
+    
 
 def load_data():
     with open('patients.json', 'r') as f:
         data = json.load(f)
     
     return data
+
+def save_data(data):
+    with open('patients.json', 'w') as f:
+            json.dump(data, f)
 
 @app.get("/")
 def hello(): 
@@ -53,3 +91,18 @@ def sort_patients(
     sorted_data = sorted(data.values(), key=lambda x: x.get(sort_by, 0), reverse=sort_order)
 
     return sorted_data
+
+@app.post('/create')
+
+def create_patient(patient:patient):
+    
+    data = load_data()
+    
+    if patient.id in data:
+        raise HTTPException (status_code=404 , detail='patient already exists')
+    data[patient.id]=patient.model_dump(exclude=['id'])
+    
+    save_data(data)
+    
+    return JSONResponse(status_code=201,content= {'message':' created successfully'})
+    
