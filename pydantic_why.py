@@ -1,42 +1,45 @@
-from pydantic import BaseModel,EmailStr,AnyUrl,Field
+from pydantic import BaseModel,EmailStr,AnyUrl,Field,computed_field
 from typing import List,Dict,Optional,Annotated
+
 class Patient(BaseModel):
     
-    name : Annotated[str, Field(max_length=20,title='name',description='name of th patient',examples='akhil')]
-    age : int = Field(gt=0,lt=120)
+    name : str
     email : EmailStr
-    linkedin_url : AnyUrl 
-    weight : Annotated[float, Field(gt=0,strict=True)]
-    married: Annotated[bool,Field(default=None,description='married or not')]
-    allergies:Optional[List[str]]= Field(default=None,max_length=5)
+    age : int
+    weight : float
+    height: float
+    married: bool
+    allergies: Optional[List[str]]=None
     contact_details : Dict[str,str]
     
-def insert_patient_data(patient:Patient):
-     
-    print(patient.name)
-    print(patient.age)
-    print(patient.allergies)
-    print(patient.email)
-    print(patient.linkedin_url)
-    print('inserted into database')
+
+
+    @computed_field
+    @property
+    def bmi (self)-> float:
+        bmi = round(self.weight/(self.height**2),2)
+        return bmi
+    
 
     
 def update_patient_data(patient:Patient):
      
     print(patient.name)
     print(patient.age)
+    print(patient.allergies)
+    print(patient.married)
+    print('bmi :', patient.bmi)
     print('updated into database')
     
 patient_info ={'name':'akhil',
+               'email':'akhilesh@gmail.com',
                'age':'30',
-               'email':'akhilesh@gmail.com', 
-               'linkedin_url':'http://linkedin.com',
+               'weight':86.5,
+               'height':1.82,
+               'married':True,
                'contact_details':{
                 'phone':'9010100833'}
                }
 
 patient1 = Patient(**patient_info)
-
-insert_patient_data(patient1)
-
-
+update_patient_data(patient1)

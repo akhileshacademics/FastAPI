@@ -1,3 +1,5 @@
+from ast import Return
+
 from fastapi import FastAPI, HTTPException,Path, Query
 from fastapi.responses import JSONResponse
 import json
@@ -35,6 +37,16 @@ class patient(BaseModel):
         else :
             return 'obese'
              
+class patientupdate (BaseModel):
+    
+    name: Annotated[Optional[str],Field(default=None)]
+    city: Annotated[Optional[str],Field(default=None)]
+    age: Annotated[Optional[int],Field(default=None , gt=0)]
+    gender: Annotated[Optional[Literal['male','female']],Field(default=None)]
+    height: Annotated[Optional[float],Field(default=None, gt =0)]
+    weight: Annotated[Optional[float],Field(default=None , gt=0)]
+    
+    
     
 
 def load_data():
@@ -45,7 +57,8 @@ def load_data():
 
 def save_data(data):
     with open('patients.json', 'w') as f:
-            json.dump(data, f)
+        json.dump(data, f)
+    
 
 @app.get("/")
 def hello(): 
@@ -105,4 +118,65 @@ def create_patient(patient:patient):
     save_data(data)
     
     return JSONResponse(status_code=201,content= {'message':' created successfully'})
+
+
+
+    # name: Annotated[Optional[str],Field(default=None)]
+    # city: Annotated[Optional[str],Field(default=None)]
+    # age: Annotated[Optional[int],Field(default=None , gt=0)]
+    # gender: Annotated[Optional[Literal['male','female']],Field(default=None)]
+    # height: Annotated[Optional[float],Field(default=None, gt =0)]
+    # weight: Annotated[Optional[float],Field(default=None , gt=0)]
+
+
+@app.put('/edit/{patient_id}')
+
+def update_patient(patient_id:str , patient_update:patientupdate):
+    
+    data=load_data()
+    
+    if patient_id not in data:
+        raise HTTPException (status_code=404 , detail='patient dosnt exist')
+    
+    existing_patient_info= data[patient_id] #{'name':'akhil','city':'bangalore','age':30,'gender':'male','height':1.82,'weight':86.5}
+    
+    update_patient_info = patient_update.model_dump(exclude_unset=True)#{'name':'akhilesh','city':'bangalore','age':30,'gender':'male','height':1.82,'weight':86.5}
+    
+    for key,value in update_patient_info.items():
+            existing_patient_info[key]=value
+            
+    existing_patient_info['id'] = patient_id
+    patient_pydantic_obj = patient(**existing_patient_info)
+    
+    existing_patient_info = patient_pydantic_obj.model_dump(exclude=['id'])
+    
+            
+    data[patient_id]= existing_patient_info
+    
+    save_data(data)
+    
+    return JSONResponse(status_code=200,content={'message':'updated successfully','updated_data':data[patient_id]})
+    
+
+@app.delete('/delete/{patient_id}')
+
+def delete(patient_id):
+    
+    data = load_data()
+    
+    if patient_id not in data:
+            raise HTTPException (status_code=404 , detail='patient dosnt exist')
+    
+    del data[patient_id]
+    
+    save_data(data)
+    
+    return JSONResponse(status_code=200,content={'message':'patient deleted'})
+
+
+    
+
+        
+        
+    
     
