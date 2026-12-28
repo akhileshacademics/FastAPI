@@ -174,7 +174,7 @@ def delete(patient_id):
     return JSONResponse(status_code=200,content={'message':'patient deleted'})
 
 
-    
+
 
         
         
